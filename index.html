@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diáksorsoló és csoportkészítő</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#121a32; --muted:#7f8ab3; --accent:#6aa9ff; --accent2:#9affc7; --text:#eaf0ff; --danger:#ff6b6b; --ok:#77dd77
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; background: radial-gradient(1200px 800px at 20% -10%, rgba(106,169,255,.25), transparent 60%), radial-gradient(1200px 800px at 100% 10%, rgba(154,255,199,.2), transparent 60%), var(--bg); color:var(--text)}
+    .wrap{max-width:1100px;margin:24px auto;padding:0 16px}
+    h1{font-size:clamp(24px,3.2vw,36px);letter-spacing:.2px;margin:0 0 10px}
+    .sub{color:var(--muted);margin:0 0 18px}
+
+    .grid{display:grid;gap:16px}
+    @media(min-width:920px){.grid{grid-template-columns: 1.2fr .8fr}}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.03), transparent 60%), var(--card);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .card h2{margin:0 0 6px;font-size:18px}
+
+    textarea{width:100%;min-height:260px;resize:vertical;background:#0e1630;color:var(--text);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;outline:none}
+    textarea::placeholder{color:#9aa6d1}
+
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+    .row > *{flex:0 0 auto}
+
+    .btn{appearance:none;border:none;border-radius:12px;padding:10px 14px;background:#1a2446;color:var(--text);cursor:pointer;font-weight:600;transition:.15s box-shadow,.2s transform}
+    .btn:hover{box-shadow:0 6px 16px rgba(0,0,0,.35)}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{background:linear-gradient(180deg, rgba(106,169,255,.2), transparent), #1e3b70; border:1px solid rgba(106,169,255,.35)}
+    .btn.success{background:linear-gradient(180deg, rgba(154,255,199,.18), transparent), #1b5b3a; border:1px solid rgba(154,255,199,.35)}
+    .btn.danger{background:#4c1f25;border:1px solid rgba(255,107,107,.35)}
+    .btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,.25)}
+
+    .pill{padding:6px 10px;border-radius:999px;background:#101834;border:1px solid rgba(255,255,255,.1);color:var(--muted);font-size:13px}
+    label{color:#c7d2ff}
+    input[type="number"], input[type="text"]{background:#0e1630;border:1px solid rgba(255,255,255,.12);color:var(--text);border-radius:10px;padding:8px 10px;outline:none}
+
+    .cols{columns:1;column-gap:16px}
+    @media(min-width:700px){.cols{columns:2}}
+
+    .list, .group{list-style:none;margin:10px 0 0;padding:0}
+    .list li, .group li{background:#0e1530;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;margin:6px 0;break-inside:avoid}
+    .group-title{font-weight:700;margin-top:12px}
+
+    .result{min-height:48px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);padding:10px}
+    .muted{color:var(--muted)}
+
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#13214a;border:1px solid rgba(255,255,255,.1);font-size:13px}
+    .badge b{color:#fff}
+
+    footer{margin:24px 0 8px;color:var(--muted);font-size:13px}
+    a{color:var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Diáksorsoló és csoportkészítő</h1>
+    <p class="sub">Egyfájlos, offline használható segédeszköz. Illessze be a neveket (soronként egy név), majd válasszon az alábbi műveletek közül.</p>
+
+    <div class="grid">
+      <!-- LEFT: INPUT -->
+      <section class="card">
+        <h2>1) Nevek bevitele</h2>
+        <div class="row">
+          <button class="btn ghost" id="btnSample">Minta lista betöltése</button>
+          <button class="btn ghost" id="btnClear">Lista törlése</button>
+          <span class="pill" id="countPill">0 név</span>
+        </div>
+        <textarea id="names" placeholder="Írja be ide a neveket. Példa:\nKiss Anna\nNagy Béla\nSzabó Csenge\n…"></textarea>
+        <div class="row" style="justify-content:space-between">
+          <label><input type="checkbox" id="persist" checked> Lista mentése a böngészőbe</label>
+          <div class="toolbar">
+            <button class="btn" id="btnImport">Importálás (.txt)</button>
+            <button class="btn" id="btnExport">Export (.txt)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: ACTIONS -->
+      <section class="card">
+        <h2>2) Műveletek</h2>
+
+        <div class="row">
+          <button class="btn primary" id="btnShuffle">Nevek véletlen sorrendbe</button>
+          <button class="btn success" id="btnGroups">Véletlen csoportok</button>
+        </div>
+
+        <div class="row" style="gap:16px">
+          <label class="badge"><input type="radio" name="gmode" value="size" checked> Csoportlétszám <input type="number" id="groupSize" value="3" min="2" max="50" style="width:80px;margin-left:6px"></label>
+          <label class="badge"><input type="radio" name="gmode" value="count"> Csoportok száma <input type="number" id="groupCount" value="4" min="2" max="50" style="width:80px;margin-left:6px"></label>
+          <label class="badge"><input type="checkbox" id="balance" checked> Maradékok kiegyenlítése</label>
+        </div>
+
+        <div class="row">
+          <button class="btn" id="btnPick">Sorsolj egy tanulót</button>
+          <label class="badge"><input type="checkbox" id="noRepeat" checked> Ne ismétlődjön</label>
+          <button class="btn ghost" id="btnResetPool" title="Sorsolási kör újraindítása">Sorsolási kör törlése</button>
+        </div>
+
+        <div class="row">
+          <span class="pill">Körben maradt: <b id="poolCount">0</b></span>
+          <span class="pill">Eddigi sorsolások: <b id="historyCount">0</b></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- RESULTS -->
+    <section class="card" style="margin-top:16px">
+      <h2>Eredmény</h2>
+      <div class="toolbar">
+        <button class="btn" id="btnCopy">Eredmény másolása</button>
+        <button class="btn" id="btnDownload">Eredmény letöltése (.txt)</button>
+        <span class="muted" id="ts"></span>
+      </div>
+      <div id="result" class="result">
+        <p class="muted">Itt jelenik meg a véletlen sorrend, a csoportbeosztás vagy a kisorsolt név.</p>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Sorsolási előzmények</h2>
+      <ol id="history" class="list"></ol>
+    </section>
+
+    <footer>
+      Készült tanórai használatra. A véletlenítést kriptográfiai minőségű generátor biztosítja (<code>crypto.getRandomValues</code>). Adatok csak a böngészőben tárolódnak (ha be van kapcsolva a mentés).
+    </footer>
+  </div>
+
+  <input type="file" id="filePicker" accept=".txt" hidden />
+
+  <script>
+    // ---------- Segédfüggvények ----------
+    const $ = (s, d=document)=>d.querySelector(s);
+    const $$ = (s, d=document)=>Array.from(d.querySelectorAll(s));
+
+    function nowStamp(){
+      const d=new Date();
+      return d.toLocaleString('hu-HU', {dateStyle:'medium', timeStyle:'short'});
+    }
+
+    function linesToArray(text){
+      return text.split(/\r?\n|,/).map(s=>s.trim()).filter(Boolean);
+    }
+
+    function arrToLines(arr){return arr.join('\n')}
+
+    function secureRandomInt(max){
+      // 0..max-1 egyenletes eloszlású egész (max>0)
+      if(max<=0) return 0;
+      const range = Math.floor(0x100000000 / max) * max; // elvetéses módszer
+      const buf = new Uint32Array(1);
+      let x;
+      do{ crypto.getRandomValues(buf); x = buf[0]; } while (x >= range);
+      return x % max;
+    }
+
+    function shuffle(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = secureRandomInt(i+1);
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
+    }
+
+    function balancedGroups(arr, groupSize, groupCount, balance=true){
+      const names = shuffle(arr);
+      let groups=[];
+      if(groupCount){
+        groups = Array.from({length:Math.max(1, Math.min(groupCount, names.length))}, ()=>[]);
+        names.forEach((n,i)=>groups[i % groups.length].push(n));
+      }else{
+        groupSize = Math.max(1, groupSize|0);
+        const baseCount = Math.floor(names.length / groupSize);
+        const extra = names.length % groupSize;
+        if(!balance){
+          for(let i=0;i<baseCount;i++) groups.push(names.slice(i*groupSize, (i+1)*groupSize));
+          const rest = names.slice(baseCount*groupSize);
+          if(rest.length) groups.push(rest);
+        }else{
+          const g = Math.max(1, Math.ceil(names.length / groupSize));
+          groups = Array.from({length:g}, ()=>[]);
+          names.forEach((n,i)=>groups[i % g].push(n));
+        }
+      }
+      return groups;
+    }
+
+    function renderGroups(groups){
+      const frag = document.createDocumentFragment();
+      const container = document.createElement('div');
+      container.className = 'cols';
+      groups.forEach((g,idx)=>{
+        const title = document.createElement('div');
+        title.className='group-title';
+        title.textContent = `Csoport ${idx+1} (${g.length} fő)`;
+        const ul=document.createElement('ul');
+        ul.className='group';
+        g.forEach(name=>{const li=document.createElement('li'); li.textContent=name; ul.appendChild(li)});
+        container.appendChild(title); container.appendChild(ul);
+      });
+      frag.appendChild(container);
+      return frag;
+    }
+
+    function textFromGroups(groups){
+      return groups.map((g,i)=>`Csoport ${i+1} (${g.length} fő)\n`+g.map(n=>` • ${n}`).join('\n')).join('\n\n');
+    }
+
+    function saveLocal(key, value){ try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){} }
+    function loadLocal(key, fallback){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):fallback }catch(e){return fallback} }
+
+    // ---------- Állapot ----------
+    const state = {
+      history: loadLocal('hist', []),
+      pool: loadLocal('pool', []),
+      lastResultText: ''
+    };
+
+    // ---------- Elemszelektorok ----------
+    const el = {
+      names: $('#names'),
+      countPill: $('#countPill'),
+      persist: $('#persist'),
+      result: $('#result'),
+      ts: $('#ts'),
+      history: $('#history'),
+      poolCount: $('#poolCount'),
+      historyCount: $('#historyCount'),
+      // inputs
+      groupSize: $('#groupSize'),
+      groupCount: $('#groupCount'),
+      balance: $('#balance'),
+      noRepeat: $('#noRepeat'),
+      filePicker: $('#filePicker')
+    };
+
+    // ---------- Kezelők ----------
+    function updateCounts(){
+      const list = getNames();
+      el.countPill.textContent = `${list.length} név`;
+      el.poolCount.textContent = state.pool.length;
+      el.historyCount.textContent = state.history.length;
+    }
+
+    function getNames(){
+      return linesToArray(el.names.value);
+    }
+
+    function setResultNode(node, textForCopy=''){
+      el.result.innerHTML='';
+      if(node) el.result.appendChild(node);
+      el.ts.textContent = textForCopy ? `(${nowStamp()})` : '';
+      state.lastResultText = textForCopy;
+    }
+
+    function setResultText(text){
+      const pre=document.createElement('pre');
+      pre.textContent=text; pre.style.margin=0; pre.style.whiteSpace='pre-wrap';
+      setResultNode(pre, text);
+    }
+
+    function ensurePool(){
+      if(state.pool.length===0){
+        state.pool = getNames();
+      }
+    }
+
+    function drawOne(){
+      ensurePool();
+      if(state.pool.length===0){ alert('Nincs elérhető név a sorsoláshoz.'); return null; }
+      const idx = secureRandomInt(state.pool.length);
+      const name = state.pool[idx];
+      return {name, idx};
+    }
+
+    function renderHistory(){
+      el.history.innerHTML='';
+      state.history.forEach((n,i)=>{
+        const li=document.createElement('li');
+        li.textContent = `${i+1}. ${n}`;
+        el.history.appendChild(li);
+      })
+      saveLocal('hist', state.history);
+    }
+
+    function maybePersistNames(){
+      if(el.persist.checked){ saveLocal('names', el.names.value); }
+      else { try{ localStorage.removeItem('names'); }catch(e){} }
+    }
+
+    // ---------- Események hozzárendelése ----------
+    $('#btnSample').addEventListener('click',()=>{
+      const sample = [
+        'Kiss Anna','Nagy Béla','Szabó Csenge','Tóth Dániel','Varga Emese','Farkas Ferenc','Kovács Hajnalka','Takács Imre','Simon Júlia','Horváth Kitti','Molnár László','Balogh Márk','Papp Nóra','Juhász Olivér','Mészáros Petra','Varga Róbert','Szilágyi Sára','Fekete Tamás'
+      ];
+      el.names.value = sample.join('\n');
+      maybePersistNames();
+      if(state.pool.length===0) state.pool = sample.slice();
+      updateCounts();
+    });
+
+    $('#btnClear').addEventListener('click',()=>{
+      el.names.value='';
+      maybePersistNames();
+      updateCounts();
+    });
+
+    $('#btnImport').addEventListener('click',()=> el.filePicker.click());
+    el.filePicker.addEventListener('change', async (e)=>{
+      const f = e.target.files[0]; if(!f) return;
+      const text = await f.text();
+      el.names.value = text; maybePersistNames(); updateCounts();
+      e.target.value='';
+    });
+
+    $('#btnExport').addEventListener('click',()=>{
+      const blob = new Blob([el.names.value||''], {type:'text/plain;charset=utf-8'});
+      const a = Object.assign(document.createElement('a'), {download:'nevek.txt', href:URL.createObjectURL(blob)});
+      a.click(); URL.revokeObjectURL(a.href);
+    });
+
+    el.names.addEventListener('input',()=>{ maybePersistNames(); updateCounts(); });
+    el.persist.addEventListener('change', maybePersistNames);
+
+    $('#btnShuffle').addEventListener('click',()=>{
+      const arr = getNames();
+      if(arr.length===0){ alert('Adj meg legalább egy nevet.'); return; }
+      const sh = shuffle(arr);
+      const ul=document.createElement('ol'); ul.className='list';
+      sh.forEach(n=>{const li=document.createElement('li'); li.textContent=n; ul.appendChild(li)});
+      setResultNode(ul, sh.join('\n'));
+    });
+
+    $('#btnGroups').addEventListener('click',()=>{
+      const arr = getNames();
+      if(arr.length<2){ alert('Adj meg legalább két nevet a csoportosításhoz.'); return; }
+      const mode = document.querySelector('input[name="gmode"]:checked').value;
+      const size = parseInt(el.groupSize.value,10);
+      const count = parseInt(el.groupCount.value,10);
+      const groups = balancedGroups(arr, mode==='size'?size:0, mode==='count'?count:0, el.balance.checked);
+      const frag = renderGroups(groups);
+      setResultNode(frag, textFromGroups(groups));
+    });
+
+    $('#btnPick').addEventListener('click',()=>{
+      const master = getNames();
+      if(master.length===0){ alert('Adj meg neveket a sorsoláshoz.'); return; }
+      if(!el.noRepeat.checked){ state.pool = master.slice(); }
+      const drawn = drawOne(); if(!drawn) return;
+      const {name, idx} = drawn;
+      if(el.noRepeat.checked){ state.pool.splice(idx,1); saveLocal('pool', state.pool); }
+      state.history.push(name); renderHistory(); updateCounts();
+
+      const box=document.createElement('div');
+      box.innerHTML = `<div style="font-size:22px;font-weight:800;margin-bottom:6px">Kisorsolt tanuló</div>
+      <div style="font-size:28px;font-weight:900;letter-spacing:.4px">${name}</div>`;
+      setResultNode(box, name);
+    });
+
+    $('#btnResetPool').addEventListener('click', ()=>{
+      if(confirm('Biztosan újrakezdi a sorsolási kört?')){
+        state.pool = [];
+        saveLocal('pool', state.pool);
+        updateCounts();
+      }
+    });
+
+    $('#btnCopy').addEventListener('click', async ()=>{
+      if(!state.lastResultText){ alert('Nincs másolható eredmény.'); return; }
+      try{ await navigator.clipboard.writeText(state.lastResultText); alert('Vágólapra másolva.'); }catch(e){ alert('A másolás nem sikerült: '+e.message); }
+    });
+
+    $('#btnDownload').addEventListener('click',()=>{
+      if(!state.lastResultText){ alert('Nincs letölthető eredmény.'); return; }
+      const blob = new Blob([state.lastResultText], {type:'text/plain;charset=utf-8'});
+      const a = Object.assign(document.createElement('a'), {download:'eredmeny.txt', href:URL.createObjectURL(blob)});
+      a.click(); URL.revokeObjectURL(a.href);
+    });
+
+    // ---------- Indításkor ----------
+    (function init(){
+      const saved = loadLocal('names', '');
+      if(saved){ el.names.value = saved; }
+      state.pool = loadLocal('pool', []);
+      state.history = loadLocal('hist', []);
+      updateCounts();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
